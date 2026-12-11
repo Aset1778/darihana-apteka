@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дәріхана — Интеллектуалды іздеу және ұсыну жүйесі</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Үстіңгі қызметтік жолақ -->
+    <div class="topbar">
+        <div class="container topbar-inner">
+            <div class="topbar-location">
+                <span>Қала: <strong>Қарағанды / Шахтинск</strong> • Жедел желі: <strong>1433 (тәулік бойы)</strong></span>
+            </div>
+            <nav class="topbar-nav">
+                <button type="button" class="nav-link" data-route="pharmacies">🏥 Дәріханалар</button>
+                <button type="button" class="nav-link" data-route="medkit">💊 Дәрі қобдишасы</button>
+                <button type="button" class="nav-link" data-route="dosage">⚖️ Дозалау</button>
+                <button type="button" class="nav-link" data-route="customorder">🔎 Тапсырыспен дәрі</button>
+                <button type="button" class="nav-link" data-route="pharmacovigilance">Фармакоқадағалау</button>
+            </nav>
+            <div class="topbar-actions">
+                <button type="button" id="a11yToggleBtn" class="topbar-btn-outline" title="Нашар көретіндерге арналған нұсқа">
+                    👁️ А+ Үлкейту
+                </button>
+                <button type="button" id="adminReportBtn" class="topbar-btn hidden" data-route="admin">
+                    📊 Есеп және қойма
+                </button>
+                <button type="button" id="toggleFormBtn" class="topbar-btn hidden">
+                    + Жаңа препарат қосу
+                </button>
+                <button type="button" id="authHeaderBtn" class="topbar-auth-btn" data-route="auth">
+                    👤 Кіру / Тіркелу
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Негізгі шапка -->
+    <header class="main-header">
+        <div class="container header-inner">
+            <a href="#home" id="resetHomeLink" class="brand" data-route="home">
+                <span class="brand-logo">+</span>
+                <span class="brand-text">
+                    <strong>дәріхана</strong>
+                    <small>интеллектуалды жүйе</small>
+                </span>
+            </a>
+
+            <div class="header-nav-group" role="tablist">
+                <button type="button" class="route-tab active" data-route="home">Басты бет</button>
+                <button type="button" class="route-tab" data-route="catalog">☰ Каталог</button>
+                <button type="button" class="route-tab" data-route="pharmacies">🏥 Дәріханалар</button>
+                <button type="button" class="route-tab" data-route="medkit">💊 Қобдиша</button>
+            </div>
+
+            <div class="search-wrapper">
+                <form id="searchForm" class="search-box">
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Тауарды, ХПА, симптомды (қаз/рус) немесе түрін табу..."
+                        autocomplete="off"
+                    >
+                    <button type="button" id="clearSearchBtn" class="search-clear" title="Тазарту">×</button>
+                    <button type="submit" class="search-submit">Табу</button>
+                </form>
+                <div id="searchSuggestions" class="suggestions-dropdown hidden"></div>
+            </div>
+
+            <div class="header-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Базада</span>
+                    <strong id="totalDrugsCount">0</strong>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Табылды</span>
+                    <strong id="resultsCount">0</strong>
+                </div>
+            </div>
+
+            <button type="button" id="cartNavBtn" class="cart-btn route-tab" data-route="cart">
+                <span>🛒 Себет</span>
+                <span id="cartBadge" class="cart-badge">0</span>
+                <span id="tabCartCount" class="hidden">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Жаңа препарат қосу формасы (Тек Провизор/Әкімші үшін) -->
+        <section id="addDrugSection" class="panel form-panel hidden">
+            <div class="panel-head">
+                <h2>Жаңа дәрілік препаратты базаға енгізу (Провизор панелі)</h2>
+                <button type="button" id="closeFormIconBtn" class="icon-close">×</button>
+            </div>
+            <form id="addDrugForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="drugName">Препараттың атауы *</label>
+                        <input type="text" id="drugName" required placeholder="Мысалы: Но-шпа 40 мг">
+                    </div>
+                    <div class="form-group">
+                        <label for="activeIngredient">Әсер етуші заты (ХПА) *</label>
+                        <input type="text" id="activeIngredient" required placeholder="Мысалы: Дротаверин">
+                    </div>
+                    <div class="form-group">
+                        <label for="drugCategory">Санаты *</label>
+                        <select id="drugCategory">
+                            <option value="Дәрілік заттар">Дәрілік заттар</option>
+                            <option value="Ауырсыну мен қызуға">Ауырсыну мен қызуға</option>
+                            <option value="Асқазан және ішек">Асқазан және ішек</option>
+                            <option value="Жөтел және суық тию">Жөтел және суық тию</option>
+                            <option value="Аллергияға қарсы">Аллергияға қарсы</option>
+                            <option value="Антисептиктер">Антисептиктер</option>
+                            <option value="Дәрумендер мен ББҚ">Дәрумендер мен ББҚ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="drugRxStatus">Босату тәртібі *</label>
+                        <select id="drugRxStatus">
+                            <option value="otc">Рецептсіз</option>
+                            <option value="rx">Рецепт бойынша</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="drugManufacturer">Өндіруші және ел *</label>
+                        <input type="text" id="drugManufacturer" required placeholder="Мысалы: Химфарм, Қазақстан">
+                    </div>
+                    <div class="form-group">
+                        <label for="drugPrice">Бағасы (теңге) *</label>
+                        <input type="number" id="drugPrice" min="1" step="1" required placeholder="Мысалы: 1320">
+                    </div>
+                    <div class="form-group">
+                        <label for="drugStock">Қоймадағы жалпы саны (дана) *</label>
+                        <input type="number" id="drugStock" min="0" required placeholder="Мысалы: 25">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="drugSymptoms">Қолдану көрсеткіштері мен белгілері *</label>
+                    <textarea id="drugSymptoms" rows="2" required placeholder="Мысалы: бас ауруы, іш түйілуі, қызу көтерілу"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="drugContra">Қарсы көрсетілімдер</label>
+                    <input type="text" id="drugContra" placeholder="Мысалы: жеке төзімсіздік, жүктілік">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-accent">Сақтау</button>
+                    <button type="button" id="cancelFormBtn" class="btn-soft">Болдырмау</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ==================== 1. БАСТЫ БЕТ ==================== -->
+        <div id="view-home" class="page-view">
+            <section class="hero-banner">
+                <div class="hero-content">
+                    <span class="hero-badge">Интеллектуалды таңдау • GMP / GDP</span>
+                    <h1>Асқазан мен ішек жайлылығы үшін</h1>
+                    <p>
+                        Симптомдар, ХПА және шығарылу түрі бойынша препараттарды лезде іздеу, рецептсіз тауарларды жеткізу және рецепт бойынша дәрілерді дәріханада брондау.
+                    </p>
+                    <div class="hero-actions">
+                        <button type="button" id="heroSearchBtn" class="btn-white">Белгілер бойынша іздеу</button>
+                        <button type="button" id="heroCatalogBtn" class="btn-outline-white" data-route="catalog">Толық каталогқа өту →</button>
+                    </div>
+                    <p class="hero-disclaimer">
+                        ҚАРСЫ КӨРСЕТІЛІМДЕР БАР. ҚОЛДАНАР АЛДЫНДА МАМАНМЕН КЕҢЕСІҢІЗ.
+                    </p>
+                </div>
+                <div class="hero-visual" aria-hidden="true">
+                    <div class="pack-card pack-emerald">
+                        <div class="pack-top">РЕЦЕПТСІЗ</div>
+                        <div class="pack-name">НО-ШПА</div>
+                        <div class="pack-sub">40 мг • Спазмолитик</div>
+                    </div>
+                    <div class="pack-card pack-gold">
+                        <div class="pack-top">БАЛАМА</div>
+                        <div class="pack-name">МЕЗИМ</div>
+                        <div class="pack-sub">Ас қорыту • Фермент</div>
+                    </div>
+                    <div class="pack-card pack-teal">
+                        <div class="pack-top">ҰСЫНЫС</div>
+                        <div class="pack-name">СМЕКТА</div>
+                        <div class="pack-sub">Энтеросорбент</div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="quick-tags-bar">
+                <span class="quick-label">Жиі ізделетін сұраулар:</span>
+                <button type="button" class="tag-pill" data-query="бас ауруы">бас ауруы</button>
+                <button type="button" class="tag-pill" data-query="қызу көтерілу">қызу көтерілу</button>
+                <button type="button" class="tag-pill" data-query="жөтел">жөтел</button>
+                <button type="button" class="tag-pill" data-query="іш ауруы">іш ауруы</button>
+                <button type="button" class="tag-pill" data-query="аллергия">аллергия</button>
+                <button type="button" class="tag-pill" data-query="таблетка">таблетка</button>
+                <button type="button" class="tag-pill" data-query="сироп">сироп</button>
+            </div>
+
+            <!-- Сатып алушыға арналған пайдалы сервистер жолағы -->
+            <section class="categories-strip">
+                <button type="button" class="cat-tile" data-route="pharmacies">
+                    <div>
+                        <span>Дәріханалар мен кесте</span>
+                        <small class="tile-sub">Қарағанды / Шахтинск (24/7)</small>
+                    </div>
+                    <div class="cat-icon">🏥</div>
+                </button>
+                <button type="button" class="cat-tile" data-route="medkit">
+                    <div>
+                        <span>Үй дәрі қобдишасы</span>
+                        <small class="tile-sub">Қабылдау және мерзім бақылауы</small>
+                    </div>
+                    <div class="cat-icon">💊</div>
+                </button>
+                <button type="button" class="cat-tile" data-route="dosage">
+                    <div>
+                        <span>Дозалау калькуляторы</span>
+                        <small class="tile-sub">Балалар салмағы бойынша есеп</small>
+                    </div>
+                    <div class="cat-icon">⚖️</div>
+                </button>
+                <button type="button" class="cat-tile" data-route="customorder">
+                    <div>
+                        <span>Тапсырыспен дәрі іздеу</span>
+                        <small class="tile-sub">Сирек препараттарға өтінім</small>
+                    </div>
+                    <div class="cat-icon">🔎</div>
+                </button>
+            </section>
+
+            <section class="promo-grid">
+                <article class="promo-card promo-mint" data-query="суық тию жөтел">
+                    <div class="promo-text">
+                        <h3>Суық тию және ЖРВИ кезінде қолдау</h3>
+                        <p>Қызу түсіретін және қақырық түсіретін құралдар</p>
+                        <small>Маман кеңесі қажет</small>
+                    </div>
+                    <div class="promo-box">ЖРВИ</div>
+                </article>
+
+                <article class="promo-card promo-sage" data-query="ас қорыту қыжыл">
+                    <div class="promo-text">
+                        <h3>Ас қорытуды жақсарту</h3>
+                        <p>Ауырлық пен жайсыздықты азайтуға арналған шешімдер</p>
+                        <small>Ұсыныстар жүйесі</small>
+                    </div>
+                    <div class="promo-box">АСҚАЗАН</div>
+                </article>
+
+                <article class="promo-card promo-lime" data-query="буын ауруы қабыну">
+                    <div class="promo-text">
+                        <h3>Қимыл-қозғалыс жайлылығы</h3>
+                        <p>Қабынуға қарсы және ауырсынуды басатын препараттар</p>
+                        <small>Баламаларды таңдау</small>
+                    </div>
+                    <div class="promo-box">БУЫН</div>
+                </article>
+            </section>
+
+            <section id="resultsSection" class="block-section">
+                <div id="autocorrectBanner" class="autocorrect-banner hidden"></div>
+                <div class="section-heading">
+                    <h2 id="resultsTitle">Іздеу нәтижелері</h2>
+                    <span id="activeQueryBadge" class="query-badge hidden"></span>
+                </div>
+                <div id="resultsContainer" class="results-list"></div>
+            </section>
+
+            <section class="block-section">
+                <div class="section-heading">
+                    <h2>Интеллектуалды жүйе ұсынатын препараттар</h2>
+                </div>
+                <div id="recommendationsContainer" class="rec-grid"></div>
+            </section>
+
+            <section class="block-section">
+                <div class="section-heading">
+                    <h2>Анықтамалық: мамандар тексерген мақалалар</h2>
+                </div>
+                <div class="articles-grid">
+                    <article class="article-card">
+                        <span class="article-tag">Қауіпсіздік</span>
+                        <h3>Дженериктер мен түпнұсқа препараттардың айырмашылығы неде?</h3>
+                        <p>ХПА (халықаралық патенттелмеген атауы) бірдей препараттарды таңдау қағидалары және биоэквиваленттілік.</p>
+                        <div class="article-author">
+                            Тексерген: <strong>Айгүл Сәрсенова</strong>, жоғары санатты провизор • 10.12.2026
+                        </div>
+                    </article>
+                    <article class="article-card">
+                        <span class="article-tag">Заңнама</span>
+                        <h3>Рецепт бойынша босатылатын дәрілерді брондау ережелері</h3>
+                        <p>ҚР ДСМ бұйрығына сәйкес рецептурлық препараттар тек дәріхана бөлімшесінде дәрігер рецептісімен беріледі.</p>
+                        <div class="article-author">
+                            Тексерген: <strong>Ерлан Қасымов</strong>, клиникалық фармаколог • 05.12.2026
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== 2. КАТАЛОГ ==================== -->
+        <section id="view-catalog" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Дәрілік препараттар каталогы</h2>
+                    <p class="page-subtitle">Санат, шығарылу түрі және босату тәртібі бойынша сүзгілеу</p>
+                </div>
+                <button type="button" class="btn-soft" data-route="home">← Басты бетке қайту</button>
+            </div>
+
+            <div class="catalog-toolbar panel">
+                <div class="toolbar-row">
+                    <div class="form-group no-mb flex-1">
+                        <label for="catalogCategoryFilter">Санатты таңдау</label>
+                        <select id="catalogCategoryFilter">
+                            <option value="ALL">Барлық санаттар</option>
+                            <option value="Дәрілік заттар">Дәрілік заттар</option>
+                            <option value="Ауырсыну мен қызуға">Ауырсыну мен қызуға</option>
+                            <option value="Асқазан және ішек">Асқазан және ішек</option>
+                            <option value="Жөтел және суық тию">Жөтел және суық тию</option>
+                            <option value="Аллергияға қарсы">Аллергияға қарсы</option>
+                            <option value="Антисептиктер">Антисептиктер</option>
+                            <option value="Дәрумендер мен ББҚ">Дәрумендер мен ББҚ</option>
+                        </select>
+                    </div>
+                    <div class="form-group no-mb flex-1">
+                        <label for="catalogFormFilter">Шығарылу түрі</label>
+                        <select id="catalogFormFilter">
+                            <option value="ALL">Барлық түрлері</option>
+                            <option value="таблетка">Таблетка</option>
+                            <option value="капсула">Капсула</option>
+                            <option value="сироп">Сироп</option>
+                            <option value="суспензия">Суспензия</option>
+                            <option value="гель">Гель</option>
+                            <option value="жақпамай">Жақпамай</option>
+                            <option value="спрей">Спрей</option>
+                            <option value="ерітінді">Ерітінді</option>
+                            <option value="тамшы">Тамшы</option>
+                            <option value="ұнтақ">Ұнтақ</option>
+                        </select>
+                    </div>
+                    <div class="form-group no-mb flex-1">
+                        <label for="catalogRxFilter">Босату тәртібі</label>
+                        <select id="catalogRxFilter">
+                            <option value="ALL">Барлығы</option>
+                            <option value="otc">Рецептсіз (жеткізу бар)</option>
+                            <option value="rx">Рецепт бойынша (тек брондау)</option>
+                        </select>
+                    </div>
+                    <div class="form-group no-mb flex-1">
+                        <label for="catalogSortSelect">Сұрыптау</label>
+                        <select id="catalogSortSelect">
+                            <option value="relevance">Релеванттылық / Әдепкі</option>
+                            <option value="price_asc">Бағасы: арзаннан қымбатқа</option>
+                            <option value="price_desc">Бағасы: қымбаттан арзанға</option>
+                            <option value="stock_desc">Қоймадағы саны: көптен азға</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div id="catalogAutocorrectBanner" class="autocorrect-banner hidden"></div>
+            <div class="section-heading">
+                <h3>Каталог тізімі</h3>
+                <span id="catalogCountBadge" class="query-badge">0 позиция</span>
+            </div>
+            <div id="catalogListContainer" class="results-list"></div>
+        </section>
+
+        <!-- ==================== 3. СЕБЕТ ЖӘНЕ ЧЕК ==================== -->
+        <section id="view-cart" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Сатып алу себеті</h2>
+                    <p class="page-subtitle">Дәрілік үйлесімділікті тексеру, рәсімдеу және фискалды чек алу</p>
+                </div>
+                <div class="header-actions-inline">
+                    <button type="button" class="btn-accent" data-route="catalog">+ Каталогтан қосу</button>
+                    <button type="button" class="btn-soft" data-route="home">← Басты бет</button>
+                </div>
+            </div>
+
+            <div class="panel cart-page-panel">
+                <div id="duplicateInnWarning" class="inn-warning-box hidden"></div>
+
+                <div id="cartItemsContainer" class="cart-items-list"></div>
+
+                <div id="checkoutOptionsBox" class="checkout-options hidden">
+                    <div class="form-grid">
+                        <div class="form-group no-mb">
+                            <label for="buyerNameInput">Сатып алушының Аты-жөні *</label>
+                            <input type="text" id="buyerNameInput" placeholder="Мысалы: Орынбасар Әсет">
+                        </div>
+                        <div class="form-group no-mb">
+                            <label for="paymentMethodSelect">Төлем тәсілі</label>
+                            <select id="paymentMethodSelect">
+                                <option value="Банк картасы / Kaspi QR">Банк картасы / Kaspi QR</option>
+                                <option value="Қолма-қол ақшамен">Қолма-қол ақшамен</option>
+                                <option value="Медициналық сақтандыру полисі">Медициналық сақтандыру полисі</option>
+                            </select>
+                        </div>
+                        <div class="form-group no-mb">
+                            <label for="deliveryMethodSelect">Алу тәсілі</label>
+                            <select id="deliveryMethodSelect">
+                                <option value="courier">Курьерлік жеткізу (тек рецептсіз тауарлар үшін)</option>
+                                <option value="pickup">Дәріханадан алып кету / Брондау</option>
+                            </select>
+                        </div>
+                        <div class="form-group no-mb">
+                            <label for="pharmacyBranchSelect">Дәріхана бөлімшесі (Қарағанды / Шахтинск)</label>
+                            <select id="pharmacyBranchSelect">
+                                <option value="Қарағанды, Бұқар жырау даңғылы, 54">Қарағанды, Бұқар жырау даңғылы, 54</option>
+                                <option value="Қарағанды, Нұркен Әбдіров даңғылы, 19">Қарағанды, Нұркен Әбдіров даңғылы, 19</option>
+                                <option value="Шахтинск, Қазақстан көшесі, 102">Шахтинск, Қазақстан көшесі, 102</option>
+                            </select>
+                        </div>
+                        <div id="rxNumberGroup" class="form-group no-mb hidden">
+                            <label for="rxNumberInput">Электрондық рецепт нөмірі (бар болса)</label>
+                            <input type="text" id="rxNumberInput" placeholder="Мысалы: KZ-RX-849201">
+                        </div>
+                    </div>
+                    <p id="rxCheckoutWarning" class="rx-warning-box hidden">
+                        ⚠️ Себетте <strong>рецепт бойынша</strong> босатылатын препараттар бар. Курьерлік жеткізу автоматты түрде өшірілді — тауар таңдалған дәріханада брондалып, дәрігер рецептісін көрсеткенде ғана беріледі.
+                    </p>
+                </div>
+
+                <div id="cartFooter" class="cart-footer hidden">
+                    <div class="cart-summary">
+                        <span>Барлық тауар саны: <strong id="cartTotalQty">0</strong> дана</span>
+                        <span class="cart-total-price">Жалпы сома: <strong id="cartTotalPrice">0 ₸</strong></span>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" id="checkoutBtn" class="btn-accent">Сатып алу және чек алу</button>
+                        <button type="button" id="clearCartBtn" class="btn-soft">Себетті тазарту</button>
+                    </div>
+                </div>
+
+                <div id="receiptBox" class="receipt-wrapper hidden"></div>
+            </div>
+
+            <section class="block-section">
+                <div class="section-heading">
+                    <h2>Себетке сай ұсынылатын препараттар</h2>
+                </div>
+                <div id="cartRecommendationsContainer" class="rec-grid"></div>
+            </section>
+        </section>
+
+        <!-- ==================== 4. ТІРКЕЛУ ЖӘНЕ АВТОРИЗАЦИЯ ==================== -->
+        <section id="view-auth" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Жеке кабинет: Кіру және Тіркелу</h2>
+                    <p class="page-subtitle">Логин мен құпиясөзді есте сақтау, провизор режимі және чектер тарихы</p>
+                </div>
+                <button type="button" class="btn-soft" data-route="home">← Басты бет</button>
+            </div>
+
+            <div id="authFormsGrid" class="auth-grid">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>Жүйеге кіру</h2>
+                    </div>
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label for="loginUsername">Логин *</label>
+                            <input type="text" id="loginUsername" required placeholder="Логиніңізді енгізіңіз">
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Құпиясөз *</label>
+                            <div class="password-field">
+                                <input type="password" id="loginPassword" required placeholder="Құпиясөзді енгізіңіз">
+                                <button type="button" class="toggle-pass-btn" data-target="loginPassword">👁️</button>
+                            </div>
+                        </div>
+                        <div class="form-group remember-row">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="rememberMeCheckbox" checked>
+                                <span>Логин мен құпиясөзді есте сақтау</span>
+                            </label>
+                        </div>
+                        <div id="loginErrorMsg" class="error-notice hidden"></div>
+                        <div class="form-actions" style="flex-wrap: wrap;">
+                            <button type="submit" class="btn-accent flex-1">Кіру</button>
+                            <button type="button" id="fillAdminDemoBtn" class="btn-soft" title="Провизор-әкімші аккаунты">
+                                Провизор (admin)
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>Жаңа сатып алушыны тіркеу</h2>
+                    </div>
+                    <form id="registerForm">
+                        <div class="form-group">
+                            <label for="regFullName">Толық аты-жөні *</label>
+                            <input type="text" id="regFullName" required placeholder="Мысалы: Орынбасар Әсет">
+                        </div>
+                        <div class="form-group">
+                            <label for="regUsername">Логин *</label>
+                            <input type="text" id="regUsername" required placeholder="Мысалы: aset_2026">
+                        </div>
+                        <div class="form-group">
+                            <label for="regPhone">Телефон нөмірі *</label>
+                            <input type="text" id="regPhone" required placeholder="+7 (700) 000-00-00">
+                        </div>
+                        <div class="form-group">
+                            <label for="regPassword">Құпиясөз *</label>
+                            <div class="password-field">
+                                <input type="password" id="regPassword" minlength="4" required placeholder="Кемінде 4 таңба">
+                                <button type="button" class="toggle-pass-btn" data-target="regPassword">👁️</button>
+                            </div>
+                        </div>
+                        <div class="form-group remember-row">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="regRememberCheckbox" checked>
+                                <span>Тіркелген соң деректерді есте сақтау</span>
+                            </label>
+                        </div>
+                        <div id="regErrorMsg" class="error-notice hidden"></div>
+                        <button type="submit" class="btn-accent full-width">Тіркелу</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="userProfileBox" class="panel hidden">
+                <div class="profile-header">
+                    <div>
+                        <h2 id="profileUserName">Пайдаланушы</h2>
+                        <p id="profileUserMeta" class="page-subtitle"></p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" id="profileAdminPanelBtn" class="btn-accent hidden" data-route="admin">
+                            📊 Дәріхана есебі және қойма
+                        </button>
+                        <button type="button" id="logoutBtn" class="remove-item-btn">Жүйеден шығу</button>
+                    </div>
+                </div>
+
+                <div class="saved-creds-info" id="savedCredsNotice"></div>
+
+                <div class="section-heading" style="margin-top: 20px;">
+                    <h3>Сатып алу тарихы және чектер</h3>
+                </div>
+                <div id="orderHistoryContainer" class="results-list"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 5. ДӘРІХАНАЛАР ЖӘНЕ КЕСТЕ ==================== -->
+        <section id="view-pharmacies" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Дәріхана бөлімшелері және жұмыс кестесі</h2>
+                    <p class="page-subtitle">Қарағанды және Шахтинск қалаларындағы филиалдар, кезекші дәріхана және алып кету нүктелері</p>
+                </div>
+                <div class="header-actions-inline">
+                    <label class="checkbox-label panel-inline-filter">
+                        <input type="checkbox" id="only24hCheckbox">
+                        <span>Тек тәулік бойы (24/7) ашық дәріханалар</span>
+                    </label>
+                    <button type="button" class="btn-soft" data-route="home">← Басты бет</button>
+                </div>
+            </div>
+
+            <div id="pharmaciesListContainer" class="results-list" style="margin-top: 16px;"></div>
+        </section>
+
+        <!-- ==================== 6. ҮЙ ДӘРІ ҚОБДИШАСЫ ЖӘНЕ КЕСТЕ ==================== -->
+        <section id="view-medkit" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Үй дәрі қобдишасы және қабылдау кестесі</h2>
+                    <p class="page-subtitle">Сатып алынған препараттардың жарамдылық мерзімін және күнделікті қабылдау уақытын бақылау</p>
+                </div>
+                <div class="header-actions-inline">
+                    <button type="button" id="importFromOrdersBtn" class="btn-accent">🧾 Чектерден импорттау</button>
+                    <button type="button" class="btn-soft" data-route="home">← Басты бет</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Қобдишаға препарат қосу</h2>
+                </div>
+                <form id="medkitForm">
+                    <div class="form-grid">
+                        <div class="form-group no-mb">
+                            <label for="mkDrugName">Препарат атауы *</label>
+                            <input type="text" id="mkDrugName" required placeholder="Мысалы: Но-шпа 40 мг">
+                        </div>
+                        <div class="form-group no-mb">
+                            <label for="mkSchedule">Қабылдау уақыты *</label>
+                            <select id="mkSchedule">
+                                <option value="Таңертең (08:30) • Тамақтан кейін">Таңертең (08:30) • Тамақтан кейін</option>
+                                <option value="Түсте (13:30) • Тамақпен бірге">Түсте (13:30) • Тамақпен бірге</option>
+                                <option value="Кешке (20:00) • Ұйықтар алдында">Кешке (20:00) • Ұйықтар алдында</option>
+                                <option value="Күніне 2 рет (Таңертең / Кешке)">Күніне 2 рет (Таңертең / Кешке)</option>
+                                <option value="Күніне 3 рет (Таңертең / Түсте / Кешке)">Күніне 3 рет (Таңертең / Түсте / Кешке)</option>
+                                <option value="Қажет болған жағдайда">Қажет болған жағдайда</option>
+                            </select>
+                        </div>
+                        <div class="form-group no-mb">
+                            <label for="mkExpiry">Жарамдылық мерзімі *</label>
+                            <input type="month" id="mkExpiry" value="2028-09" required>
+                        </div>
+                        <div class="form-group no-mb">
+                            <label for="mkNotes">Дозасы / Ескертпе</label>
+                            <input type="text" id="mkNotes" placeholder="Мысалы: 1 таблеткадан 5 күн">
+                        </div>
+                    </div>
+                    <div class="form-actions" style="margin-top: 12px;">
+                        <button type="submit" class="btn-accent">+ Қобдишаға сақтау</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="medkitNotice" class="order-notice hidden"></div>
+            <div class="section-heading" style="margin-top: 20px;">
+                <h3>Менің дәрілерім</h3>
+            </div>
+            <div id="medkitListContainer" class="results-list"></div>
+        </section>
+
+        <!-- ==================== 7. ДОЗАЛАУ КАЛЬКУЛЯТОРЫ ==================== -->
+        <section id="view-dosage" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Балаларға арналған қызу түсіретін дәрілердің дозалау калькуляторы</h2>
+                    <p class="page-subtitle">Баланың дене салмағы бойынша бір реттік және тәуліктік дозаны алдын ала есептеу</p>
+                </div>
+                <button type="button" class="btn-soft" data-route="home">← Басты бет</button>
+            </div>
+
+            <div class="panel">
+                <form id="dosageCalcForm">
+                    <div class="form-grid">
+                        <div class="form-group no-mb">
+                            <label for="calcSubstance">Әсер етуші затты (ХПА) таңдаңыз *</label>
+                            <select id="calcSubstance">
+                                <option value="paracetamol">Парацетамол (суспензия 120 мг / 5 мл)</option>
+                                <option value="ibuprofen">Ибупрофен (суспензия 100 мг / 5 мл)</option>
+                            </select>
+                        </div>
+                        <div class="form-group no-mb">
+                            <label for="calcWeight">Баланың салмағы (кг) *</label>
+                            <input type="number" id="calcWeight" min="4" max="60" step="0.5" value="15" required>
+                        </div>
+                        <div class="form-group no-mb">
+                            <label for="calcAge">Баланың жасы</label>
+                            <select id="calcAge">
+                                <option value="3-12 ай">3–12 ай</option>
+                                <option value="1-3 жас">1–3 жас</option>
+                                <option value="3-6 жас" selected>3–6 жас</option>
+                                <option value="6-12 жас">6–12 жас</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-actions" style="margin-top: 14px;">
+                        <button type="submit" class="btn-accent">Дозаны есептеу</button>
+                    </div>
+                </form>
+
+                <div id="dosageResultBox" class="dosage-result-card hidden"></div>
+            </div>
+
+            <section class="block-section">
+                <div class="section-heading">
+                    <h3>Қоймадағы сәйкес препараттар</h3>
+                </div>
+                <div id="dosageMatchingDrugs" class="rec-grid"></div>
+            </section>
+        </section>
+
+        <!-- ==================== 8. ТАПСЫРЫСПЕН ДӘРІ ІЗДЕУ ==================== -->
+        <section id="view-customorder" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Сирек препараттарға жеке тапсырыс беру</h2>
+                    <p class="page-subtitle">Қоймада уақытша жоқ дәрілерді дистрибьюторлар арқылы 1–3 жұмыс күні ішінде жеткізу</p>
+                </div>
+                <button type="button" class="btn-soft" data-route="home">← Басты бет</button>
+            </div>
+
+            <div class="panel">
+                <form id="customDrugRequestForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="reqDrugName">Препарат атауы және дозасы *</label>
+                            <input type="text" id="reqDrugName" required placeholder="Мысалы: Эутирокс 75 мкг №100">
+                        </div>
+                        <div class="form-group">
+                            <label for="reqDrugQty">Қажетті қаптама саны *</label>
+                            <input type="number" id="reqDrugQty" min="1" max="20" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reqPhone">Байланыс телефоны *</label>
+                            <input type="text" id="reqPhone" required placeholder="+7 (700) 000-00-00">
+                        </div>
+                        <div class="form-group">
+                            <label for="reqBranch">Қай дәріханаға жеткізу керек</label>
+                            <select id="reqBranch">
+                                <option value="Қарағанды, Бұқар жырау даңғылы, 54">Қарағанды, Бұқар жырау даңғылы, 54</option>
+                                <option value="Қарағанды, Нұркен Әбдіров даңғылы, 19">Қарағанды, Нұркен Әбдіров даңғылы, 19</option>
+                                <option value="Шахтинск, Қазақстан көшесі, 102">Шахтинск, Қазақстан көшесі, 102</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="reqComment">Қосымша ақпарат (өндіруші ел, рецепт нөмірі)</label>
+                        <input type="text" id="reqComment" placeholder="Мысалы: Түпнұсқа препарат қажет, рецепт бар">
+                    </div>
+                    <button type="submit" class="btn-accent">Өтінімді тіркеу</button>
+                </form>
+            </div>
+
+            <div class="section-heading" style="margin-top: 20px;">
+                <h3>Менің жеке өтінімдерім</h3>
+            </div>
+            <div id="customRequestsList" class="results-list"></div>
+        </section>
+
+        <!-- ==================== 9. ПРОВИЗОР / ӘКІМШІ ЕСЕПТЕРІ ==================== -->
+        <section id="view-admin" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Дәріхана есептері және қойма бақылауы</h2>
+                    <p class="page-subtitle">Түсім статистикасы, сыни қалдықтар және барлық фискалды чектер журналы</p>
+                </div>
+                <div class="header-actions-inline">
+                    <button type="button" id="adminQuickAddDrugBtn" class="btn-accent">+ Жаңа препарат қосу</button>
+                    <button type="button" class="btn-soft" data-route="home">← Басты бет</button>
+                </div>
+            </div>
+
+            <div class="kpi-grid" id="adminKpiGrid"></div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>⚠️ Қоймада азайған препараттар (10 данадан аз)</h2>
+                </div>
+                <div id="lowStockContainer" class="results-list"></div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>🧾 Барлық сатылымдар мен чектер журналы</h2>
+                </div>
+                <div id="allOrdersAdminContainer" class="results-list"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 10. ФАРМАКОҚАДАҒАЛАУ ==================== -->
+        <section id="view-pharmacovigilance" class="page-view hidden">
+            <div class="page-header-bar">
+                <div>
+                    <h2>Фармакоқадағалау (жанама әсерлер туралы хабарлау)</h2>
+                    <p class="page-subtitle">Препараттың жанама әсерлері немесе сапасына шағымдар бойынша ресми кері байланыс</p>
+                </div>
+                <button type="button" class="btn-soft" data-route="home">← Басты бет</button>
+            </div>
+            <div class="panel">
+                <form id="pvForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="pvDrugName">Препарат атауы және сериясы *</label>
+                            <input type="text" id="pvDrugName" required placeholder="Мысалы: Парацетамол 500 мг">
+                        </div>
+                        <div class="form-group">
+                            <label for="pvReporter">Хабарлаушы мәртебесі *</label>
+                            <select id="pvReporter">
+                                <option value="Пациент">Пациент</option>
+                                <option value="Дәрігер">Дәрігер</option>
+                                <option value="Провизор / Фармацевт">Провизор / Фармацевт</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pvContact">Байланыс телефоны немесе email *</label>
+                            <input type="text" id="pvContact" required placeholder="+7 (700) 000-00-00">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="pvDesc">Байқалған жанама әсер немесе сапаға қатысты ескерту *</label>
+                        <textarea id="pvDesc" rows="3" required placeholder="Белгілерді, қабылдау уақытын және дозасын сипаттаңыз..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-accent">Хабарламаны жіберу</button>
+                </form>
+                <div id="pvSuccessNotice" class="order-notice hidden">
+                    Хабарламаңыз тіркелді және фармакоқадағалау бөліміне жолданды. Рақмет!
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Нұсқаулықты немесе Чекті / Лицензияны толық қарау терезесі -->
+    <div id="instructionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="panel-head">
+                <h2 id="modalDrugTitle">Ресми медициналық нұсқаулық</h2>
+                <button type="button" id="closeModalBtn" class="icon-close">×</button>
+            </div>
+            <div id="modalDrugBody" class="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Кезекші провизор онлайн-чаты -->
+    <button type="button" id="pharmacistChatToggle" class="chat-fab" title="Кезекші провизормен байланыс">
+        🩺 Кезекші провизор
+    </button>
+    <div id="pharmacistChatBox" class="chat-popup hidden">
+        <div class="chat-popup-head">
+            <div>
+                <strong>Айгүл Сәрсенова</strong>
+                <small>Кезекші провизор • Онлайн</small>
+            </div>
+            <button type="button" id="closeChatBtn" class="chat-close">×</button>
+        </div>
+        <div id="chatMessages" class="chat-messages">
+            <div class="chat-msg bot">
+                Сәлеметсіз бе! Мен кезекші провизормын. Препараттың баламасы, дозасы немесе филиалдағы қалдығы туралы сұраңыз.
+            </div>
+        </div>
+        <form id="chatForm" class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Сұрағыңызды жазыңыз..." required>
+            <button type="submit">→</button>
+        </form>
+    </div>
+
+    <!-- Заңдық ақпарат және YMYL футері -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="legal-disclaimer-banner">
+                ҚАРСЫ КӨРСЕТІЛІМДЕР БАР. ҚОЛДАНАР АЛДЫНДА ДӘРІГЕРМЕН КЕҢЕСІҢІЗ ЖӘНЕ НҰСҚАУЛЫҚПЕН ТАНЫСЫҢЫЗ.
+            </div>
+            <div class="footer-grid">
+                <div>
+                    <strong>«Дәріхана-Қарағанды» ЖШС</strong>
+                    <p>БСН (БИН): 190840012345 • Фармацевтикалық қызметке лицензия № KZ42LAA00018921</p>
+                    <p>Заңды мекенжайы: Қарағанды қ., Бұқар жырау даңғылы, 54</p>
+                    <button type="button" id="openLicenseModalBtn" class="link-btn-green">📄 Лицензия мен GPP/GDP сертификаттарын қарау</button>
+                </div>
+                <div>
+                    <strong>Сапа стандарттары және дереккөздер</strong>
+                    <p>Тиісті дәріханалық практика (GPP) және дистрибьюторлық практика (GDP) сертификаттары бар.</p>
+                    <p>Деректер ҚР Дәрілік заттар мен медициналық бұйымдардың мемлекеттік тізіліміне негізделген.</p>
+                </div>
+                <div>
+                    <strong>Құпиялылық саясаты</strong>
+                    <p>Дәрілік препараттарға тапсырыс беру деректері ҚР «Дербес деректер және оларды қорғау туралы» Заңына сәйкес қорғалады.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="app.js?v=3"></script>
+</body>
+</html>
